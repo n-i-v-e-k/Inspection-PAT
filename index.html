@@ -644,7 +644,7 @@
         </div>
       </div>
 
-      <label>Coordenadas GPS (Automático)</label>
+      <label>Coordenadas UTM (Automático)</label>
       <div class="gps-box">
         <div>
           <div class="gps-coords" id="gpsText">Buscando GPS...</div>
@@ -829,8 +829,8 @@
       </p>
       <ul style="font-size:0.85rem; color:var(--text); padding-left:18px; margin-bottom:14px;">
         <li>Carpetas ordenadas por Línea y N° de Poste.</li>
-        <li>Las fotos con marca de agua usando el nombre completo de la línea y GPS.</li>
-        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks y nombres de línea.</li>
+        <li>Las fotos con marca de agua usando el nombre completo de la línea y coordenadas UTM.</li>
+        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks, UTM y nombres de línea.</li>
       </ul>
 
       <div style="margin-bottom:14px;">
@@ -873,6 +873,70 @@
       'Linea 2': '',
       'Linea 3': ''
     };
+
+    // ==========================================
+    // CONVERSIÓN GEOGRÁFICA A UTM (WGS84)
+    // ==========================================
+    function latLonToUTM(latStr, lonStr) {
+      const lat = parseFloat(latStr);
+      const lon = parseFloat(lonStr);
+      if (isNaN(lat) || isNaN(lon)) return null;
+
+      const a = 6378137.0;
+      const f = 1 / 298.257223563;
+      const k0 = 0.9996;
+
+      const e2 = 2 * f - f * f;
+      const ep2 = e2 / (1 - e2);
+
+      const zoneNumber = Math.floor((lon + 180) / 6) + 1;
+      const lonOrigin = (zoneNumber - 1) * 6 - 180 + 3;
+
+      const latRad = lat * Math.PI / 180;
+      const lonRad = lon * Math.PI / 180;
+      const lonOriginRad = lonOrigin * Math.PI / 180;
+
+      const N = a / Math.sqrt(1 - e2 * Math.sin(latRad) * Math.sin(latRad));
+      const T = Math.tan(latRad) * Math.tan(latRad);
+      const C = ep2 * Math.cos(latRad) * Math.cos(latRad);
+      const A = Math.cos(latRad) * (lonRad - lonOriginRad);
+
+      const M = a * (
+        (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * latRad
+        - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * latRad)
+        + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * latRad)
+        - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * latRad)
+      );
+
+      let easting = k0 * N * (
+        A + (1 - T + C) * Math.pow(A, 3) / 6
+        + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120
+      ) + 500000.0;
+
+      let northing = k0 * (
+        M + N * Math.tan(latRad) * (
+          Math.pow(A, 2) / 2
+          + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24
+          + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720
+        )
+      );
+
+      const hemi = lat >= 0 ? 'N' : 'S';
+      if (lat < 0) {
+        northing += 10000000.0;
+      }
+
+      const zoneStr = `${zoneNumber}${hemi}`;
+      const eastStr = easting.toFixed(2);
+      const northStr = northing.toFixed(2);
+
+      return {
+        zone: zoneStr,
+        east: eastStr,
+        north: northStr,
+        formatted: `UTM ${zoneStr} E:${eastStr} N:${northStr}`
+      };
+    }
 
     let currentGPS = { lat: null, lon: null, acc: null };
     let currentPhotos = {
@@ -1026,12 +1090,14 @@
           currentGPS.lat = pos.coords.latitude.toFixed(6);
           currentGPS.lon = pos.coords.longitude.toFixed(6);
           currentGPS.acc = Math.round(pos.coords.accuracy);
-          gpsText.textContent = `${currentGPS.lat}, ${currentGPS.lon}`;
+          const utmInfo = latLonToUTM(currentGPS.lat, currentGPS.lon);
+          gpsText.textContent = utmInfo ? utmInfo.formatted : `${currentGPS.lat}, ${currentGPS.lon}`;
           gpsAcc.textContent = `Precisión: ±${currentGPS.acc} metros`;
-          if (notify) showToast('📍 Coordenadas GPS actualizadas');
+          if (notify) showToast('📍 Coordenadas UTM actualizadas');
         },
         (err) => {
-          gpsText.textContent = currentGPS.lat ? `${currentGPS.lat}, ${currentGPS.lon}` : 'Sin señal GPS';
+          const utmPrev = (currentGPS.lat && currentGPS.lon) ? latLonToUTM(currentGPS.lat, currentGPS.lon) : null;
+          gpsText.textContent = utmPrev ? utmPrev.formatted : 'Sin señal GPS';
           gpsAcc.textContent = `Aviso: ${err.message}`;
           if (notify) showToast('⚠️ No se pudo obtener GPS (verifica ubicación activa)');
         },
@@ -1130,8 +1196,8 @@
 
             ctx.drawImage(img, 0, 0, w, h);
 
-            const barHeight = Math.max(54, Math.round(h * 0.085));
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+            const barHeight = Math.max(58, Math.round(h * 0.09));
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
             ctx.fillRect(0, h - barHeight, w, barHeight);
 
             ctx.fillStyle = '#eab308';
@@ -1150,7 +1216,7 @@
               ctx.font = `bold ${fontSize1}px sans-serif`;
             }
 
-            const fontSize2 = Math.max(13, Math.round(barHeight * 0.28));
+            const fontSize2 = Math.max(14, Math.round(barHeight * 0.30));
 
             const now = new Date();
             const dd = String(now.getDate()).padStart(2, '0');
@@ -1158,23 +1224,30 @@
             const yyyy = now.getFullYear();
             let hrs = now.getHours();
             const mins = String(now.getMinutes()).padStart(2, '0');
-            const ampm = hrs >= 12 ? 'p. m.' : 'a. m.';
+            const ampm = hrs >= 12 ? 'PM' : 'AM';
             hrs = hrs % 12;
             hrs = hrs ? hrs : 12;
             const hrsStr = String(hrs).padStart(2, '0');
             const fechaStr = `${dd}/${mm}/${yyyy} ${hrsStr}:${mins} ${ampm}`;
 
-            const gpsStr = (meta.gps.lat && meta.gps.lon)
-              ? `GPS: ${meta.gps.lat}, ${meta.gps.lon}`
-              : 'GPS: No disponible';
+            const utmWm = (meta.gps.lat && meta.gps.lon) ? latLonToUTM(meta.gps.lat, meta.gps.lon) : null;
+            const gpsStr = utmWm ? utmWm.formatted : 'UTM: No disponible';
+            const line2Text = `${gpsStr}  |  ${fechaStr}`;
+
+            let finalFont2 = fontSize2;
+            ctx.font = `bold ${finalFont2}px sans-serif`;
+            while (ctx.measureText(line2Text).width > maxTextWidth && finalFont2 > 10) {
+              finalFont2 -= 1;
+              ctx.font = `bold ${finalFont2}px sans-serif`;
+            }
 
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${fontSize1}px sans-serif`;
             ctx.fillText(line1Text, padLeft, h - barHeight + fontSize1 + 6);
 
             ctx.fillStyle = '#fde047';
-            ctx.font = `${fontSize2}px monospace`;
-            ctx.fillText(`${gpsStr}   |   ${fechaStr}`, padLeft, h - Math.round(barHeight * 0.18));
+            ctx.font = `bold ${finalFont2}px sans-serif`;
+            ctx.fillText(line2Text, padLeft, h - Math.round(barHeight * 0.18));
 
             resolve(canvas.toDataURL('image/jpeg', 0.90));
           };
@@ -1295,7 +1368,8 @@
         toggleExtraPhotos(hasExtras);
 
         if (record.lat && record.lon) {
-          document.getElementById('gpsText').textContent = `${record.lat}, ${record.lon}`;
+          const utmRec = latLonToUTM(record.lat, record.lon);
+          document.getElementById('gpsText').textContent = utmRec ? utmRec.formatted : `${record.lat}, ${record.lon}`;
         }
         document.getElementById('recordBadge').textContent = `Editando (${record.updatedAt})`;
       } else {
@@ -1427,7 +1501,8 @@
       const poste = decodeURIComponent(posteEnc);
       const lineaDisplay = getDisplayLineName(linea);
 
-      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${lineaDisplay} — Poste N° ${poste}?\nSe borrarán sus datos y fotos guardadas.`);
+      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${lineaDisplay} — Poste N° ${poste}?
+Se borrarán sus datos y fotos guardadas.`);
       if (!ok) return;
 
       await deleteFromDB(id);
@@ -1445,7 +1520,7 @@
     function sanitizeFolderName(name) {
       return String(name)
         .trim()
-        .replace(/[\\/:*?"<>|]/g, '')
+        .replace(/[\/:*?"<>|]/g, '')
         .replace(/\s+/g, '_');
     }
 
@@ -1513,6 +1588,9 @@
             'Tapa Buen Estado': r.tapa ? 'SÍ' : 'NO',
             'Señalización Pozo': r.senalizacion ? 'SÍ' : 'NO',
             'Numeración Poste': r.numeracion ? 'SÍ' : 'NO',
+            'Zona UTM': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? u.zone : ''; })(),
+            'Este (X)': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? parseFloat(u.east) : ''; })(),
+            'Norte (Y)': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? parseFloat(u.north) : ''; })(),
             'Latitud GPS': r.lat || '',
             'Longitud GPS': r.lon || '',
             'Fotos Base': `${basePhotos}/3`,
