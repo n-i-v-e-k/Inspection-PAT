@@ -232,6 +232,16 @@
       background: #f0fdf4;
     }
 
+    .photo-slot.extra-slot {
+      border-color: #cbd5e1;
+      background: #fffbeb;
+    }
+
+    .photo-slot.extra-slot.has-photo {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
     .photo-header {
       display: flex;
       justify-content: space-between;
@@ -255,12 +265,18 @@
       display: block;
     }
 
+    .photo-btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
     .btn-cam {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      width: 100%;
+      flex: 1;
       padding: 11px;
       background: var(--primary);
       color: #fff;
@@ -273,6 +289,37 @@
 
     .photo-slot.has-photo .btn-cam {
       background: #334155;
+    }
+
+    .btn-del-photo {
+      padding: 11px 12px;
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    .photo-slot.has-photo .btn-del-photo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-toggle-extra {
+      width: 100%;
+      padding: 10px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px dashed #f59e0b;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      margin-top: 4px;
     }
 
     input[type="file"] {
@@ -364,15 +411,11 @@
 
     /* List / Checklist View */
     .pozo-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       padding: 12px;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 10px;
-      margin-bottom: 8px;
-      cursor: pointer;
+      margin-bottom: 10px;
     }
 
     .pozo-item.complete {
@@ -383,21 +426,30 @@
       border-left: 5px solid var(--warning);
     }
 
+    .pozo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
     .pozo-info h4 {
       margin: 0 0 4px 0;
-      font-size: 0.95rem;
+      font-size: 0.98rem;
     }
 
     .pozo-meta {
       font-size: 0.78rem;
       color: var(--muted);
+      line-height: 1.4;
     }
 
     .status-tag {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 6px;
+      white-space: nowrap;
     }
 
     .tag-ok {
@@ -408,6 +460,37 @@
     .tag-pending {
       background: #ffedd5;
       color: #9a3412;
+    }
+
+    .pozo-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .btn-list-edit {
+      flex: 1;
+      padding: 8px 10px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-list-del {
+      padding: 8px 12px;
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     /* Toast */
@@ -470,9 +553,9 @@
   </header>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('registro')">📝 Registro Pozo</button>
-    <button class="tab-btn" onclick="switchTab('lista')">📋 Lista / Avance</button>
-    <button class="tab-btn" onclick="switchTab('exportar')">📦 Exportar ZIP</button>
+    <button class="tab-btn active" onclick="switchTab(this, 'registro')">📝 Registro Pozo</button>
+    <button class="tab-btn" onclick="switchTab(this, 'lista')">📋 Lista / Avance</button>
+    <button class="tab-btn" onclick="switchTab(this, 'exportar')">📦 Exportar ZIP</button>
   </div>
 
   <!-- VISTA 1: REGISTRO -->
@@ -522,10 +605,13 @@
             <span id="status-exterior">⏳ Pendiente</span>
           </div>
           <img id="img-exterior" class="photo-preview" alt="Exterior" />
-          <label class="btn-cam">
-            📷 Tomar / Cambiar Foto Exterior
-            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'exterior')" />
-          </label>
+          <div class="photo-btn-row">
+            <label class="btn-cam">
+              📷 Tomar / Cambiar Foto Exterior
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'exterior')" />
+            </label>
+            <button type="button" class="btn-del-photo" onclick="removePhoto('exterior')" title="Eliminar foto">🗑️</button>
+          </div>
         </div>
 
         <!-- Foto 2 -->
@@ -535,10 +621,13 @@
             <span id="status-abierto">⏳ Pendiente</span>
           </div>
           <img id="img-abierto" class="photo-preview" alt="Abierto" />
-          <label class="btn-cam">
-            📷 Tomar / Cambiar Foto Abierto
-            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'abierto')" />
-          </label>
+          <div class="photo-btn-row">
+            <label class="btn-cam">
+              📷 Tomar / Cambiar Foto Abierto
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'abierto')" />
+            </label>
+            <button type="button" class="btn-del-photo" onclick="removePhoto('abierto')" title="Eliminar foto">🗑️</button>
+          </div>
         </div>
 
         <!-- Foto 3 -->
@@ -548,10 +637,53 @@
             <span id="status-medicion">⏳ Pendiente</span>
           </div>
           <img id="img-medicion" class="photo-preview" alt="Medición" />
-          <label class="btn-cam">
-            📷 Tomar / Cambiar Foto Medición
-            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'medicion')" />
-          </label>
+          <div class="photo-btn-row">
+            <label class="btn-cam">
+              📷 Tomar / Cambiar Foto Medición
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'medicion')" />
+            </label>
+            <button type="button" class="btn-del-photo" onclick="removePhoto('medicion')" title="Eliminar foto">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Botón desplegable para fotos excepcionales -->
+        <button type="button" class="btn-toggle-extra" id="btnToggleExtra" onclick="toggleExtraPhotos()">
+          ➕ Agregar fotos adicionales (casos excepcionales)
+        </button>
+
+        <!-- Contenedor Fotos Adicionales (4 y 5) -->
+        <div id="extraPhotosContainer" style="display:none; flex-direction:column; gap:12px;">
+          <!-- Foto 4 -->
+          <div class="photo-slot extra-slot" id="slot-extra1">
+            <div class="photo-header">
+              <span>4️⃣ Foto Adicional 1 (Opcional)</span>
+              <span id="status-extra1">Opcional</span>
+            </div>
+            <img id="img-extra1" class="photo-preview" alt="Adicional 1" />
+            <div class="photo-btn-row">
+              <label class="btn-cam">
+                📷 Tomar / Cambiar Foto Adicional 1
+                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra1')" />
+              </label>
+              <button type="button" class="btn-del-photo" onclick="removePhoto('extra1')" title="Eliminar foto">🗑️</button>
+            </div>
+          </div>
+
+          <!-- Foto 5 -->
+          <div class="photo-slot extra-slot" id="slot-extra2">
+            <div class="photo-header">
+              <span>5️⃣ Foto Adicional 2 (Opcional)</span>
+              <span id="status-extra2">Opcional</span>
+            </div>
+            <img id="img-extra2" class="photo-preview" alt="Adicional 2" />
+            <div class="photo-btn-row">
+              <label class="btn-cam">
+                📷 Tomar / Cambiar Foto Adicional 2
+                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra2')" />
+              </label>
+              <button type="button" class="btn-del-photo" onclick="removePhoto('extra2')" title="Eliminar foto">🗑️</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -634,8 +766,8 @@
       </p>
       <ul style="font-size:0.85rem; color:var(--text); padding-left:18px; margin-bottom:14px;">
         <li>Carpetas ordenadas por Línea y N° de Poste (<code>Linea_1/Poste_13/</code>).</li>
-        <li>Las 3 fotos marcadas con agua y coordenadas GPS.</li>
-        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones y checks.</li>
+        <li>Las 3 fotos obligatorias + fotos adicionales (si las tomaste), con marca de agua y GPS.</li>
+        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks y conteo de fotos.</li>
       </ul>
 
       <div style="margin-bottom:14px;">
@@ -653,7 +785,7 @@
     <div class="card">
       <div class="card-title" style="color:var(--danger);">Zona de Limpieza</div>
       <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-        Usa esto solo después de haber descargado y verificado tu archivo ZIP en la PC.
+        Usa esto solo después de haber descargado y verificado tu archivo ZIP en tu almacenamiento.
       </p>
       <button type="button" class="btn-danger" onclick="clearAllDatabase()">🗑️ Borrar todos los registros del teléfono</button>
     </div>
@@ -667,16 +799,19 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. BASE DE DATOS OFFLINE (IndexedDB)
-    // ==========================================
     const DB_NAME = 'InspeccionPAT_DB';
     const DB_VERSION = 1;
     const STORE_NAME = 'pozos';
     let db = null;
 
     let currentGPS = { lat: null, lon: null, acc: null };
-    let currentPhotos = { exterior: null, abierto: null, medicion: null };
+    let currentPhotos = {
+      exterior: null,
+      abierto: null,
+      medicion: null,
+      extra1: null,
+      extra2: null
+    };
     let loadTimer = null;
 
     function initDB() {
@@ -718,6 +853,19 @@
       });
     }
 
+    function deleteFromDB(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORE_NAME], 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => {
+          updateStats();
+          resolve();
+        };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
     function getFromDB(id) {
       return new Promise((resolve) => {
         const tx = db.transaction([STORE_NAME], 'readonly');
@@ -738,9 +886,6 @@
       });
     }
 
-    // ==========================================
-    // 2. GPS EN TIEMPO REAL
-    // ==========================================
     function refreshGPS(notify = false) {
       const gpsText = document.getElementById('gpsText');
       const gpsAcc = document.getElementById('gpsAcc');
@@ -770,9 +915,21 @@
       );
     }
 
-    // ==========================================
-    // 3. CAPTURA DE FOTO + MARCA DE AGUA
-    // ==========================================
+    function toggleExtraPhotos(forceShow = null) {
+      const container = document.getElementById('extraPhotosContainer');
+      const btn = document.getElementById('btnToggleExtra');
+      const isHidden = container.style.display === 'none';
+      const shouldShow = forceShow !== null ? forceShow : isHidden;
+
+      if (shouldShow) {
+        container.style.display = 'flex';
+        btn.textContent = '🔼 Ocultar fotos adicionales';
+      } else {
+        container.style.display = 'none';
+        btn.textContent = '➕ Agregar fotos adicionales (casos excepcionales)';
+      }
+    }
+
     async function handlePhoto(event, slotType) {
       const file = event.target.files[0];
       if (!file) return;
@@ -795,7 +952,9 @@
         const labelsMap = {
           exterior: '1. POZO EXTERIOR',
           abierto: '2. POZO ABIERTO',
-          medicion: '3. MEDICIÓN RESISTENCIA'
+          medicion: '3. MEDICIÓN RESISTENCIA',
+          extra1: '4. ADICIONAL 1',
+          extra2: '5. ADICIONAL 2'
         };
 
         const dataUrl = await processAndWatermarkImage(file, {
@@ -810,7 +969,7 @@
         currentPhotos[slotType] = dataUrl;
         updatePhotoSlotUI(slotType, dataUrl);
         await autoSaveRecord(true);
-        showToast(`✅ Foto (${slotType}) guardada`);
+        showToast(`✅ Foto guardada`);
       } catch (err) {
         console.error(err);
         alert('Error al procesar la imagen: ' + err.message);
@@ -818,6 +977,15 @@
         hideLoader();
         event.target.value = '';
       }
+    }
+
+    async function removePhoto(slotType) {
+      if (!currentPhotos[slotType]) return;
+      if (!confirm('¿Eliminar esta foto del registro actual?')) return;
+      currentPhotos[slotType] = null;
+      updatePhotoSlotUI(slotType, null);
+      await autoSaveRecord(true);
+      showToast('🗑️ Foto eliminada');
     }
 
     function processAndWatermarkImage(file, meta) {
@@ -844,15 +1012,12 @@
             canvas.height = h;
             const ctx = canvas.getContext('2d');
 
-            // Dibujar foto original
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Configurar marca de agua inferior
             const barHeight = Math.max(54, Math.round(h * 0.085));
             ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
             ctx.fillRect(0, h - barHeight, w, barHeight);
 
-            // Línea de acento amarilla
             ctx.fillStyle = '#eab308';
             ctx.fillRect(0, h - barHeight, Math.max(6, Math.round(w * 0.008)), barHeight);
 
@@ -867,12 +1032,10 @@
               ? `GPS: ${meta.gps.lat}, ${meta.gps.lon}`
               : 'GPS: No disponible';
 
-            // Texto línea 1
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${fontSize1}px sans-serif`;
             ctx.fillText(`${meta.linea.toUpperCase()} - POSTE N° ${meta.poste}  |  ${meta.tipo}${ohmStr}`, padLeft, h - barHeight + fontSize1 + 6);
 
-            // Texto línea 2
             ctx.fillStyle = '#fde047';
             ctx.font = `${fontSize2}px monospace`;
             ctx.fillText(`${gpsStr}   |   ${fechaStr}`, padLeft, h - Math.round(barHeight * 0.18));
@@ -891,6 +1054,7 @@
       const slot = document.getElementById(`slot-${slotType}`);
       const img = document.getElementById(`img-${slotType}`);
       const status = document.getElementById(`status-${slotType}`);
+      const isExtra = slotType === 'extra1' || slotType === 'extra2';
 
       if (dataUrl) {
         slot.classList.add('has-photo');
@@ -899,13 +1063,10 @@
       } else {
         slot.classList.remove('has-photo');
         img.src = '';
-        status.textContent = '⏳ Pendiente';
+        status.textContent = isExtra ? 'Opcional' : '⏳ Pendiente';
       }
     }
 
-    // ==========================================
-    // 4. GUARDADO Y NAVEGACIÓN DE POSTES
-    // ==========================================
     async function autoSaveRecord(silent = false) {
       const linea = document.getElementById('linea').value;
       const poste = document.getElementById('poste').value.trim();
@@ -930,7 +1091,9 @@
         photos: {
           exterior: currentPhotos.exterior,
           abierto: currentPhotos.abierto,
-          medicion: currentPhotos.medicion
+          medicion: currentPhotos.medicion,
+          extra1: currentPhotos.extra1,
+          extra2: currentPhotos.extra2
         },
         updatedAt: new Date().toLocaleString('es-PE')
       };
@@ -980,12 +1143,19 @@
         currentPhotos = {
           exterior: record.photos?.exterior || null,
           abierto: record.photos?.abierto || null,
-          medicion: record.photos?.medicion || null
+          medicion: record.photos?.medicion || null,
+          extra1: record.photos?.extra1 || null,
+          extra2: record.photos?.extra2 || null
         };
 
         updatePhotoSlotUI('exterior', currentPhotos.exterior);
         updatePhotoSlotUI('abierto', currentPhotos.abierto);
         updatePhotoSlotUI('medicion', currentPhotos.medicion);
+        updatePhotoSlotUI('extra1', currentPhotos.extra1);
+        updatePhotoSlotUI('extra2', currentPhotos.extra2);
+
+        const hasExtras = Boolean(currentPhotos.extra1 || currentPhotos.extra2);
+        toggleExtraPhotos(hasExtras);
 
         if (record.lat && record.lon) {
           document.getElementById('gpsText').textContent = `${record.lat}, ${record.lon}`;
@@ -1005,10 +1175,13 @@
       document.getElementById('chk-senalizacion').checked = false;
       document.getElementById('chk-numeracion').checked = false;
       document.getElementById('observaciones').value = '';
-      currentPhotos = { exterior: null, abierto: null, medicion: null };
+      currentPhotos = { exterior: null, abierto: null, medicion: null, extra1: null, extra2: null };
       updatePhotoSlotUI('exterior', null);
       updatePhotoSlotUI('abierto', null);
       updatePhotoSlotUI('medicion', null);
+      updatePhotoSlotUI('extra1', null);
+      updatePhotoSlotUI('extra2', null);
+      toggleExtraPhotos(false);
       document.getElementById('recordBadge').textContent = 'Nuevo registro';
     }
 
@@ -1033,9 +1206,6 @@
       showToast(`➡️ Poste N° ${posteInput.value}`);
     }
 
-    // ==========================================
-    // 5. ESTADÍSTICAS Y LISTA DE AVANCE
-    // ==========================================
     async function updateStats() {
       const all = await getAllFromDB();
       document.getElementById('statTotal').textContent = all.length;
@@ -1069,35 +1239,70 @@
       }
 
       container.innerHTML = records.map(r => {
-        const photoCount = [r.photos?.exterior, r.photos?.abierto, r.photos?.medicion].filter(Boolean).length;
-        const isComplete = photoCount === 3 && r.ohmios !== '';
+        const baseCount = [r.photos?.exterior, r.photos?.abierto, r.photos?.medicion].filter(Boolean).length;
+        const extraCount = [r.photos?.extra1, r.photos?.extra2].filter(Boolean).length;
+        const isComplete = baseCount === 3 && r.ohmios !== '';
+        const extraLabel = extraCount > 0 ? ` (+${extraCount} extra)` : '';
+
         return `
-          <div class="pozo-item ${isComplete ? 'complete' : 'partial'}" onclick="editFromList('${r.linea}', '${r.poste}')">
-            <div class="pozo-info">
-              <h4>${r.linea} — Poste N° ${r.poste}</h4>
-              <div class="pozo-meta">
-                Resistencia: <strong>${r.ohmios ? r.ohmios + ' Ω' : 'Sin dato'}</strong> | Fotos: <strong>${photoCount}/3</strong>
+          <div class="pozo-item ${isComplete ? 'complete' : 'partial'}">
+            <div class="pozo-top">
+              <div class="pozo-info">
+                <h4>${r.linea} — Poste N° ${r.poste}</h4>
+                <div class="pozo-meta">
+                  Resistencia: <strong>${r.ohmios ? r.ohmios + ' Ω' : 'Sin dato'}</strong> | Fotos: <strong>${baseCount}/3${extraLabel}</strong><br/>
+                  <span>Actualizado: ${r.updatedAt || '-'}</span>
+                </div>
               </div>
+              <span class="status-tag ${isComplete ? 'tag-ok' : 'tag-pending'}">
+                ${isComplete ? '✅ Completo' : '⚠️ Falta dato'}
+              </span>
             </div>
-            <span class="status-tag ${isComplete ? 'tag-ok' : 'tag-pending'}">
-              ${isComplete ? '✅ Completo' : '⚠️ Falta dato'}
-            </span>
+            <div class="pozo-actions">
+              <button type="button" class="btn-list-edit" onclick="editFromList('${encodeURIComponent(r.linea)}', '${encodeURIComponent(r.poste)}')">
+                ✏️ Editar Registro
+              </button>
+              <button type="button" class="btn-list-del" onclick="deletePosteFromList('${encodeURIComponent(r.id)}', '${encodeURIComponent(r.linea)}', '${encodeURIComponent(r.poste)}')">
+                🗑️ Eliminar
+              </button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
-    async function editFromList(linea, poste) {
+    async function editFromList(lineaEnc, posteEnc) {
+      const linea = decodeURIComponent(lineaEnc);
+      const poste = decodeURIComponent(posteEnc);
       document.getElementById('linea').value = linea;
       document.getElementById('poste').value = poste;
       await loadCurrentPoste();
-      switchTab('registro');
+      const regBtn = document.querySelectorAll('.tab-btn')[0];
+      switchTab(regBtn, 'registro');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`✏️ Editando ${linea} - Poste ${poste}`);
     }
 
-    // ==========================================
-    // 6. EXPORTAR ZIP + EXCEL (.XLSX)
-    // ==========================================
+    async function deletePosteFromList(idEnc, lineaEnc, posteEnc) {
+      const id = decodeURIComponent(idEnc);
+      const linea = decodeURIComponent(lineaEnc);
+      const poste = decodeURIComponent(posteEnc);
+
+      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${linea} — Poste N° ${poste}?\nSe borrarán sus datos y fotos guardadas.`);
+      if (!ok) return;
+
+      await deleteFromDB(id);
+
+      const currentLinea = document.getElementById('linea').value;
+      const currentPoste = document.getElementById('poste').value.trim();
+      if (getRecordKey(currentLinea, currentPoste) === id) {
+        resetFormFields();
+      }
+
+      await renderList();
+      showToast(`🗑️ ${linea} - Poste ${poste} eliminado`);
+    }
+
     async function exportAllData() {
       if (typeof JSZip === 'undefined' || typeof XLSX === 'undefined') {
         alert('Las librerías de ZIP/Excel no cargaron. Asegúrate de haber abierto la página al menos una vez con conexión a internet.');
@@ -1122,24 +1327,33 @@
         });
 
         for (const r of records) {
-          const lineaFolder = r.linea.replace(/\s+/g, '_'); // Linea_1
-          const lineaPrefix = r.linea.replace('Linea ', 'L'); // L1
+          const lineaFolder = r.linea.replace(/\s+/g, '_');
+          const lineaPrefix = r.linea.replace('Linea ', 'L');
           const posteClean = String(r.poste).replace(/[^a-zA-Z0-9_-]/g, '_');
           const folderPath = `${lineaFolder}/Poste_${posteClean}`;
 
-          let countPhotos = 0;
+          let basePhotos = 0;
+          let extraPhotos = 0;
 
           if (r.photos?.exterior) {
             zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_1_Exterior.jpg`, dataURLtoBlob(r.photos.exterior));
-            countPhotos++;
+            basePhotos++;
           }
           if (r.photos?.abierto) {
             zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_2_Abierto.jpg`, dataURLtoBlob(r.photos.abierto));
-            countPhotos++;
+            basePhotos++;
           }
           if (r.photos?.medicion) {
             zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_3_Medicion.jpg`, dataURLtoBlob(r.photos.medicion));
-            countPhotos++;
+            basePhotos++;
+          }
+          if (r.photos?.extra1) {
+            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_4_Adicional_1.jpg`, dataURLtoBlob(r.photos.extra1));
+            extraPhotos++;
+          }
+          if (r.photos?.extra2) {
+            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_5_Adicional_2.jpg`, dataURLtoBlob(r.photos.extra2));
+            extraPhotos++;
           }
 
           excelRows.push({
@@ -1153,13 +1367,13 @@
             'Numeración Poste': r.numeracion ? 'SÍ' : 'NO',
             'Latitud GPS': r.lat || '',
             'Longitud GPS': r.lon || '',
-            'Fotos Adjuntas': `${countPhotos}/3`,
+            'Fotos Base': `${basePhotos}/3`,
+            'Fotos Adicionales': extraPhotos,
             'Fecha / Hora': r.updatedAt || '',
             'Observaciones': r.observaciones || ''
           });
         }
 
-        // Crear libro Excel
         const worksheet = XLSX.utils.json_to_sheet(excelRows);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Inspeccion_PAT');
@@ -1216,14 +1430,11 @@
       };
     }
 
-    // ==========================================
-    // 7. UTILIDADES UI
-    // ==========================================
-    function switchTab(tabName) {
+    function switchTab(btnElement, tabName) {
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
       document.querySelectorAll('.section-view').forEach(view => view.classList.remove('active'));
 
-      event.target.classList.add('active');
+      if (btnElement) btnElement.classList.add('active');
       document.getElementById(`view-${tabName}`).classList.add('active');
 
       if (tabName === 'lista') renderList();
@@ -1245,7 +1456,6 @@
       document.getElementById('loader').classList.remove('show');
     }
 
-    // Inicializar al abrir
     window.addEventListener('DOMContentLoaded', async () => {
       await initDB();
       refreshGPS(false);
