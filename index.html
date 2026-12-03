@@ -142,6 +142,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     /* Form Controls */
@@ -176,6 +177,45 @@
     select:focus, input:focus, textarea:focus {
       outline: none;
       border-color: var(--primary);
+    }
+
+    /* Line Names Config Panel */
+    .btn-config-lines {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .line-names-box {
+      display: none;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .line-names-box.open {
+      display: block;
+    }
+
+    .line-name-row {
+      margin-bottom: 8px;
+    }
+
+    .line-name-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .line-name-row input {
+      padding: 8px 10px;
+      font-size: 0.92rem;
     }
 
     /* GPS Box */
@@ -435,7 +475,7 @@
 
     .pozo-info h4 {
       margin: 0 0 4px 0;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
     }
 
     .pozo-meta {
@@ -563,11 +603,34 @@
     <div class="card">
       <div class="card-title">
         <span>1. Ubicación e Identificación</span>
-        <span id="recordBadge" style="font-size:0.75rem; color:var(--muted);">Nuevo registro</span>
+        <button type="button" class="btn-config-lines" onclick="toggleLineNamesPanel()">✏️ Nombres de Líneas</button>
+      </div>
+
+      <!-- Panel desplegable para asignar nombres completos a Línea 1, 2 y 3 -->
+      <div class="line-names-box" id="lineNamesBox">
+        <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:8px;">
+          Asigna el nombre real de cada línea (saldrá en las fotos y en el Excel):
+        </div>
+        <div class="line-name-row">
+          <label for="nameL1">Nombre completo Línea 1:</label>
+          <input type="text" id="nameL1" placeholder="Ej: Linea 22.9 kV Bujama Alto" oninput="saveLineNames()" />
+        </div>
+        <div class="line-name-row">
+          <label for="nameL2">Nombre completo Línea 2:</label>
+          <input type="text" id="nameL2" placeholder="Ej: Linea 22.9 kV ..." oninput="saveLineNames()" />
+        </div>
+        <div class="line-name-row">
+          <label for="nameL3">Nombre completo Línea 3:</label>
+          <input type="text" id="nameL3" placeholder="Ej: Linea 22.9 kV ..." oninput="saveLineNames()" />
+        </div>
+      </div>
+
+      <div style="font-size:0.75rem; color:var(--muted); margin-bottom:8px; text-align:right;" id="recordBadge">
+        Nuevo registro
       </div>
 
       <div class="row">
-        <div class="col">
+        <div class="col" style="flex:1.4;">
           <label for="linea">Línea de Tensión</label>
           <select id="linea" onchange="loadCurrentPoste()">
             <option value="Linea 1">Línea 1</option>
@@ -575,7 +638,7 @@
             <option value="Linea 3">Línea 3</option>
           </select>
         </div>
-        <div class="col">
+        <div class="col" style="flex:0.8;">
           <label for="poste">N° de Poste</label>
           <input type="text" id="poste" placeholder="Ej: 13" oninput="debouncedLoadPoste()" />
         </div>
@@ -765,9 +828,9 @@
         Al exportar se generará un archivo <strong>.ZIP</strong> con:
       </p>
       <ul style="font-size:0.85rem; color:var(--text); padding-left:18px; margin-bottom:14px;">
-        <li>Carpetas ordenadas por Línea y N° de Poste (<code>Linea_1/Poste_13/</code>).</li>
-        <li>Las 3 fotos obligatorias + fotos adicionales (si las tomaste), con marca de agua y GPS.</li>
-        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks y conteo de fotos.</li>
+        <li>Carpetas ordenadas por Línea y N° de Poste.</li>
+        <li>Las fotos con marca de agua usando el nombre completo de la línea y GPS.</li>
+        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks y nombres de línea.</li>
       </ul>
 
       <div style="margin-bottom:14px;">
@@ -802,7 +865,14 @@
     const DB_NAME = 'InspeccionPAT_DB';
     const DB_VERSION = 1;
     const STORE_NAME = 'pozos';
+    const LINE_NAMES_KEY = 'InspeccionPAT_LineNames';
     let db = null;
+
+    let lineNames = {
+      'Linea 1': '',
+      'Linea 2': '',
+      'Linea 3': ''
+    };
 
     let currentGPS = { lat: null, lon: null, acc: null };
     let currentPhotos = {
@@ -813,6 +883,60 @@
       extra2: null
     };
     let loadTimer = null;
+
+    function loadLineNames() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LINE_NAMES_KEY));
+        if (saved && typeof saved === 'object') {
+          lineNames = {
+            'Linea 1': saved['Linea 1'] || '',
+            'Linea 2': saved['Linea 2'] || '',
+            'Linea 3': saved['Linea 3'] || ''
+          };
+        }
+      } catch (e) {
+        console.warn('No se pudieron leer los nombres de líneas', e);
+      }
+
+      document.getElementById('nameL1').value = lineNames['Linea 1'];
+      document.getElementById('nameL2').value = lineNames['Linea 2'];
+      document.getElementById('nameL3').value = lineNames['Linea 3'];
+      syncLineDropdownLabels();
+    }
+
+    function saveLineNames() {
+      lineNames['Linea 1'] = document.getElementById('nameL1').value.trim();
+      lineNames['Linea 2'] = document.getElementById('nameL2').value.trim();
+      lineNames['Linea 3'] = document.getElementById('nameL3').value.trim();
+      localStorage.setItem(LINE_NAMES_KEY, JSON.stringify(lineNames));
+      syncLineDropdownLabels();
+    }
+
+    function getDisplayLineName(lineKey) {
+      const custom = (lineNames[lineKey] || '').trim();
+      return custom ? custom : lineKey;
+    }
+
+    function syncLineDropdownLabels() {
+      const selectLinea = document.getElementById('linea');
+      const filterLinea = document.getElementById('filterLinea');
+
+      ['Linea 1', 'Linea 2', 'Linea 3'].forEach((key, idx) => {
+        const custom = lineNames[key];
+        const label = custom ? `${key}: ${custom}` : key.replace('Linea', 'Línea');
+        if (selectLinea && selectLinea.options[idx]) {
+          selectLinea.options[idx].textContent = label;
+        }
+        if (filterLinea && filterLinea.options[idx + 1]) {
+          filterLinea.options[idx + 1].textContent = label;
+        }
+      });
+    }
+
+    function toggleLineNamesPanel() {
+      const box = document.getElementById('lineNamesBox');
+      box.classList.toggle('open');
+    }
 
     function initDB() {
       return new Promise((resolve, reject) => {
@@ -945,22 +1069,14 @@
       showLoader('Procesando foto y estampando marca de agua...');
 
       try {
-        const linea = document.getElementById('linea').value;
+        const lineaKey = document.getElementById('linea').value;
+        const lineaDisplay = getDisplayLineName(lineaKey);
         const ohmios = document.getElementById('ohmios').value.trim();
         const maxDim = parseInt(document.getElementById('photoQuality').value, 10);
 
-        const labelsMap = {
-          exterior: '1. POZO EXTERIOR',
-          abierto: '2. POZO ABIERTO',
-          medicion: '3. MEDICIÓN RESISTENCIA',
-          extra1: '4. ADICIONAL 1',
-          extra2: '5. ADICIONAL 2'
-        };
-
         const dataUrl = await processAndWatermarkImage(file, {
-          linea,
+          linea: lineaDisplay,
           poste: posteVal,
-          tipo: labelsMap[slotType],
           ohmios,
           gps: currentGPS,
           maxDim
@@ -1021,20 +1137,40 @@
             ctx.fillStyle = '#eab308';
             ctx.fillRect(0, h - barHeight, Math.max(6, Math.round(w * 0.008)), barHeight);
 
-            const fontSize1 = Math.max(15, Math.round(barHeight * 0.34));
-            const fontSize2 = Math.max(13, Math.round(barHeight * 0.28));
             const padLeft = Math.max(14, Math.round(w * 0.02));
+            const maxTextWidth = w - padLeft * 2;
+
+            const ohmStr = meta.ohmios ? `  |  R = ${meta.ohmios} Ω` : '';
+            const line1Text = `${meta.linea} - Poste N° ${meta.poste}${ohmStr}`;
+
+            let fontSize1 = Math.max(15, Math.round(barHeight * 0.34));
+            ctx.font = `bold ${fontSize1}px sans-serif`;
+            while (ctx.measureText(line1Text).width > maxTextWidth && fontSize1 > 11) {
+              fontSize1 -= 1;
+              ctx.font = `bold ${fontSize1}px sans-serif`;
+            }
+
+            const fontSize2 = Math.max(13, Math.round(barHeight * 0.28));
 
             const now = new Date();
-            const fechaStr = now.toLocaleDateString('es-PE') + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-            const ohmStr = meta.ohmios ? ` | R = ${meta.ohmios} Ω` : '';
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            let hrs = now.getHours();
+            const mins = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hrs >= 12 ? 'p. m.' : 'a. m.';
+            hrs = hrs % 12;
+            hrs = hrs ? hrs : 12;
+            const hrsStr = String(hrs).padStart(2, '0');
+            const fechaStr = `${dd}/${mm}/${yyyy} ${hrsStr}:${mins} ${ampm}`;
+
             const gpsStr = (meta.gps.lat && meta.gps.lon)
               ? `GPS: ${meta.gps.lat}, ${meta.gps.lon}`
               : 'GPS: No disponible';
 
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${fontSize1}px sans-serif`;
-            ctx.fillText(`${meta.linea.toUpperCase()} - POSTE N° ${meta.poste}  |  ${meta.tipo}${ohmStr}`, padLeft, h - barHeight + fontSize1 + 6);
+            ctx.fillText(line1Text, padLeft, h - barHeight + fontSize1 + 6);
 
             ctx.fillStyle = '#fde047';
             ctx.font = `${fontSize2}px monospace`;
@@ -1078,6 +1214,7 @@
       const record = {
         id,
         linea,
+        lineaNombre: getDisplayLineName(linea),
         poste,
         ohmios: document.getElementById('ohmios').value.trim(),
         conector: document.getElementById('chk-conector').checked,
@@ -1243,12 +1380,13 @@
         const extraCount = [r.photos?.extra1, r.photos?.extra2].filter(Boolean).length;
         const isComplete = baseCount === 3 && r.ohmios !== '';
         const extraLabel = extraCount > 0 ? ` (+${extraCount} extra)` : '';
+        const lineaDisplay = getDisplayLineName(r.linea);
 
         return `
           <div class="pozo-item ${isComplete ? 'complete' : 'partial'}">
             <div class="pozo-top">
               <div class="pozo-info">
-                <h4>${r.linea} — Poste N° ${r.poste}</h4>
+                <h4>${lineaDisplay} — Poste N° ${r.poste}</h4>
                 <div class="pozo-meta">
                   Resistencia: <strong>${r.ohmios ? r.ohmios + ' Ω' : 'Sin dato'}</strong> | Fotos: <strong>${baseCount}/3${extraLabel}</strong><br/>
                   <span>Actualizado: ${r.updatedAt || '-'}</span>
@@ -1280,15 +1418,16 @@
       const regBtn = document.querySelectorAll('.tab-btn')[0];
       switchTab(regBtn, 'registro');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`✏️ Editando ${linea} - Poste ${poste}`);
+      showToast(`✏️ Editando ${getDisplayLineName(linea)} - Poste ${poste}`);
     }
 
     async function deletePosteFromList(idEnc, lineaEnc, posteEnc) {
       const id = decodeURIComponent(idEnc);
       const linea = decodeURIComponent(lineaEnc);
       const poste = decodeURIComponent(posteEnc);
+      const lineaDisplay = getDisplayLineName(linea);
 
-      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${linea} — Poste N° ${poste}?\nSe borrarán sus datos y fotos guardadas.`);
+      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${lineaDisplay} — Poste N° ${poste}?\nSe borrarán sus datos y fotos guardadas.`);
       if (!ok) return;
 
       await deleteFromDB(id);
@@ -1300,7 +1439,14 @@
       }
 
       await renderList();
-      showToast(`🗑️ ${linea} - Poste ${poste} eliminado`);
+      showToast(`🗑️ Poste ${poste} eliminado`);
+    }
+
+    function sanitizeFolderName(name) {
+      return String(name)
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, '')
+        .replace(/\s+/g, '_');
     }
 
     async function exportAllData() {
@@ -1327,7 +1473,8 @@
         });
 
         for (const r of records) {
-          const lineaFolder = r.linea.replace(/\s+/g, '_');
+          const lineaDisplay = getDisplayLineName(r.linea);
+          const lineaFolder = sanitizeFolderName(lineaDisplay);
           const lineaPrefix = r.linea.replace('Linea ', 'L');
           const posteClean = String(r.poste).replace(/[^a-zA-Z0-9_-]/g, '_');
           const folderPath = `${lineaFolder}/Poste_${posteClean}`;
@@ -1357,7 +1504,8 @@
           }
 
           excelRows.push({
-            'Línea': r.linea,
+            'Código Línea': r.linea,
+            'Nombre Completo Línea': lineaDisplay,
             'N° Poste': r.poste,
             'Resistencia (Ω)': r.ohmios ? parseFloat(r.ohmios) : '',
             'Conector Tipo AB': r.conector ? 'SÍ' : 'NO',
@@ -1457,6 +1605,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      loadLineNames();
       await initDB();
       refreshGPS(false);
     });
