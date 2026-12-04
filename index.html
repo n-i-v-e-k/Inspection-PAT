@@ -73,6 +73,7 @@
       margin-top: 10px;
       font-size: 0.78rem;
       overflow-x: auto;
+      padding-bottom: 2px;
     }
 
     .stat-pill {
@@ -179,8 +180,8 @@
       border-color: var(--primary);
     }
 
-    /* Line Names Config Panel */
-    .btn-config-lines {
+    /* Dynamic Lines Manager */
+    .btn-add-line-toggle {
       background: #e0f2fe;
       color: #0369a1;
       border: 1px solid #bae6fd;
@@ -192,30 +193,84 @@
       white-space: nowrap;
     }
 
-    .line-names-box {
+    .lines-manager-box {
       display: none;
       background: #f8fafc;
       border: 1.5px solid #cbd5e1;
       border-radius: 10px;
-      padding: 10px;
+      padding: 12px;
       margin-bottom: 12px;
     }
 
-    .line-names-box.open {
+    .lines-manager-box.open {
       display: block;
     }
 
-    .line-name-row {
-      margin-bottom: 8px;
+    .add-line-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
-    .line-name-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .line-name-row input {
-      padding: 8px 10px;
+    .add-line-row input {
+      flex: 1;
+      padding: 9px 10px;
       font-size: 0.92rem;
+    }
+
+    .btn-add-line-confirm {
+      background: var(--success);
+      color: #fff;
+      border: none;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .saved-lines-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-line-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+
+    .saved-line-chip span {
+      flex: 1;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .btn-chip-edit, .btn-chip-del {
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-chip-edit {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .btn-chip-del {
+      background: #fee2e2;
+      color: var(--danger);
     }
 
     /* GPS Box */
@@ -315,14 +370,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      flex: 1;
-      padding: 11px;
+      gap: 5px;
+      flex: 1.2;
+      padding: 11px 8px;
       background: var(--primary);
       color: #fff;
       border-radius: 8px;
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       cursor: pointer;
       border: none;
     }
@@ -331,8 +386,24 @@
       background: #334155;
     }
 
+    .btn-gallery {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex: 1;
+      padding: 11px 8px;
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
     .btn-del-photo {
-      padding: 11px 12px;
+      padding: 11px 11px;
       background: #fee2e2;
       color: var(--danger);
       border: 1px solid #fca5a5;
@@ -586,9 +657,6 @@
     </div>
     <div class="stats-bar" id="statsBar">
       <div class="stat-pill">Total: <strong id="statTotal">0</strong></div>
-      <div class="stat-pill">L1: <strong id="statL1">0</strong></div>
-      <div class="stat-pill">L2: <strong id="statL2">0</strong></div>
-      <div class="stat-pill">L3: <strong id="statL3">0</strong></div>
     </div>
   </header>
 
@@ -603,26 +671,19 @@
     <div class="card">
       <div class="card-title">
         <span>1. Ubicación e Identificación</span>
-        <button type="button" class="btn-config-lines" onclick="toggleLineNamesPanel()">✏️ Nombres de Líneas</button>
+        <button type="button" class="btn-add-line-toggle" onclick="toggleLinesManager()">➕ Agregar / Gestionar Líneas</button>
       </div>
 
-      <!-- Panel desplegable para asignar nombres completos a Línea 1, 2 y 3 -->
-      <div class="line-names-box" id="lineNamesBox">
-        <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:8px;">
-          Asigna el nombre real de cada línea (saldrá en las fotos y en el Excel):
+      <!-- Panel dinámico para crear, editar o eliminar líneas -->
+      <div class="lines-manager-box" id="linesManagerBox">
+        <div style="font-size:0.78rem; color:var(--primary); font-weight:700; margin-bottom:6px;">
+          Agrega las líneas de tensión con su nombre completo (ej. Linea 22.9 kV Bujama Alto):
         </div>
-        <div class="line-name-row">
-          <label for="nameL1">Nombre completo Línea 1:</label>
-          <input type="text" id="nameL1" placeholder="Ej: Linea 22.9 kV Bujama Alto" oninput="saveLineNames()" />
+        <div class="add-line-row">
+          <input type="text" id="newLineNameInput" placeholder="Escribe el nombre de la línea..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewLine();}" />
+          <button type="button" class="btn-add-line-confirm" onclick="addNewLine()">➕ Agregar</button>
         </div>
-        <div class="line-name-row">
-          <label for="nameL2">Nombre completo Línea 2:</label>
-          <input type="text" id="nameL2" placeholder="Ej: Linea 22.9 kV ..." oninput="saveLineNames()" />
-        </div>
-        <div class="line-name-row">
-          <label for="nameL3">Nombre completo Línea 3:</label>
-          <input type="text" id="nameL3" placeholder="Ej: Linea 22.9 kV ..." oninput="saveLineNames()" />
-        </div>
+        <div class="saved-lines-list" id="savedLinesList"></div>
       </div>
 
       <div style="font-size:0.75rem; color:var(--muted); margin-bottom:8px; text-align:right;" id="recordBadge">
@@ -630,21 +691,19 @@
       </div>
 
       <div class="row">
-        <div class="col" style="flex:1.4;">
+        <div class="col" style="flex:1.5;">
           <label for="linea">Línea de Tensión</label>
           <select id="linea" onchange="loadCurrentPoste()">
-            <option value="Linea 1">Línea 1</option>
-            <option value="Linea 2">Línea 2</option>
-            <option value="Linea 3">Línea 3</option>
+            <option value="">-- Crea o selecciona una línea --</option>
           </select>
         </div>
-        <div class="col" style="flex:0.8;">
+        <div class="col" style="flex:0.7;">
           <label for="poste">N° de Poste</label>
           <input type="text" id="poste" placeholder="Ej: 13" oninput="debouncedLoadPoste()" />
         </div>
       </div>
 
-      <label>Coordenadas UTM (Automático)</label>
+      <label>Coordenadas GPS (UTM Automático)</label>
       <div class="gps-box">
         <div>
           <div class="gps-coords" id="gpsText">Buscando GPS...</div>
@@ -657,7 +716,7 @@
     <!-- FOTOS -->
     <div class="card">
       <div class="card-title">
-        <span>2. Registro Fotográfico (Con Marca de Agua)</span>
+        <span>2. Registro Fotográfico (Cámara o Galería)</span>
       </div>
 
       <div class="photo-grid">
@@ -670,8 +729,12 @@
           <img id="img-exterior" class="photo-preview" alt="Exterior" />
           <div class="photo-btn-row">
             <label class="btn-cam">
-              📷 Tomar / Cambiar Foto Exterior
+              📷 Cámara
               <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'exterior')" />
+            </label>
+            <label class="btn-gallery">
+              🖼️ Galería
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'exterior')" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('exterior')" title="Eliminar foto">🗑️</button>
           </div>
@@ -686,8 +749,12 @@
           <img id="img-abierto" class="photo-preview" alt="Abierto" />
           <div class="photo-btn-row">
             <label class="btn-cam">
-              📷 Tomar / Cambiar Foto Abierto
+              📷 Cámara
               <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'abierto')" />
+            </label>
+            <label class="btn-gallery">
+              🖼️ Galería
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'abierto')" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('abierto')" title="Eliminar foto">🗑️</button>
           </div>
@@ -702,8 +769,12 @@
           <img id="img-medicion" class="photo-preview" alt="Medición" />
           <div class="photo-btn-row">
             <label class="btn-cam">
-              📷 Tomar / Cambiar Foto Medición
+              📷 Cámara
               <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'medicion')" />
+            </label>
+            <label class="btn-gallery">
+              🖼️ Galería
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'medicion')" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('medicion')" title="Eliminar foto">🗑️</button>
           </div>
@@ -725,8 +796,12 @@
             <img id="img-extra1" class="photo-preview" alt="Adicional 1" />
             <div class="photo-btn-row">
               <label class="btn-cam">
-                📷 Tomar / Cambiar Foto Adicional 1
+                📷 Cámara
                 <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra1')" />
+              </label>
+              <label class="btn-gallery">
+                🖼️ Galería
+                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra1')" />
               </label>
               <button type="button" class="btn-del-photo" onclick="removePhoto('extra1')" title="Eliminar foto">🗑️</button>
             </div>
@@ -741,8 +816,12 @@
             <img id="img-extra2" class="photo-preview" alt="Adicional 2" />
             <div class="photo-btn-row">
               <label class="btn-cam">
-                📷 Tomar / Cambiar Foto Adicional 2
+                📷 Cámara
                 <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra2')" />
+              </label>
+              <label class="btn-gallery">
+                🖼️ Galería
+                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra2')" />
               </label>
               <button type="button" class="btn-del-photo" onclick="removePhoto('extra2')" title="Eliminar foto">🗑️</button>
             </div>
@@ -806,9 +885,6 @@
         <div class="col">
           <select id="filterLinea" onchange="renderList()">
             <option value="ALL">Todas las líneas</option>
-            <option value="Linea 1">Línea 1</option>
-            <option value="Linea 2">Línea 2</option>
-            <option value="Linea 3">Línea 3</option>
           </select>
         </div>
         <div class="col">
@@ -828,9 +904,9 @@
         Al exportar se generará un archivo <strong>.ZIP</strong> con:
       </p>
       <ul style="font-size:0.85rem; color:var(--text); padding-left:18px; margin-bottom:14px;">
-        <li>Carpetas ordenadas por Línea y N° de Poste.</li>
+        <li>Carpetas ordenadas por el nombre de cada Línea y N° de Poste.</li>
         <li>Las fotos con marca de agua usando el nombre completo de la línea y coordenadas UTM.</li>
-        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con todas las mediciones, checks, UTM y nombres de línea.</li>
+        <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con el nombre completo de cada línea, mediciones, checks y UTM.</li>
       </ul>
 
       <div style="margin-bottom:14px;">
@@ -865,14 +941,10 @@
     const DB_NAME = 'InspeccionPAT_DB';
     const DB_VERSION = 1;
     const STORE_NAME = 'pozos';
-    const LINE_NAMES_KEY = 'InspeccionPAT_LineNames';
+    const LINES_STORAGE_KEY = 'InspeccionPAT_DynamicLines_v1';
     let db = null;
 
-    let lineNames = {
-      'Linea 1': '',
-      'Linea 2': '',
-      'Linea 3': ''
-    };
+    let linesList = [];
 
     // ==========================================
     // CONVERSIÓN GEOGRÁFICA A UTM (WGS84)
@@ -948,60 +1020,157 @@
     };
     let loadTimer = null;
 
-    function loadLineNames() {
+    // ==========================================
+    // GESTIÓN DINÁMICA DE LÍNEAS
+    // ==========================================
+    function loadLinesFromStorage() {
       try {
-        const saved = JSON.parse(localStorage.getItem(LINE_NAMES_KEY));
-        if (saved && typeof saved === 'object') {
-          lineNames = {
-            'Linea 1': saved['Linea 1'] || '',
-            'Linea 2': saved['Linea 2'] || '',
-            'Linea 3': saved['Linea 3'] || ''
-          };
+        const saved = JSON.parse(localStorage.getItem(LINES_STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length > 0) {
+          linesList = saved.map(x => String(x).trim()).filter(Boolean);
+        } else {
+          linesList = [];
         }
       } catch (e) {
-        console.warn('No se pudieron leer los nombres de líneas', e);
+        linesList = [];
       }
 
-      document.getElementById('nameL1').value = lineNames['Linea 1'];
-      document.getElementById('nameL2').value = lineNames['Linea 2'];
-      document.getElementById('nameL3').value = lineNames['Linea 3'];
-      syncLineDropdownLabels();
+      if (linesList.length === 0) {
+        document.getElementById('linesManagerBox').classList.add('open');
+      }
+      renderLinesUI();
     }
 
-    function saveLineNames() {
-      lineNames['Linea 1'] = document.getElementById('nameL1').value.trim();
-      lineNames['Linea 2'] = document.getElementById('nameL2').value.trim();
-      lineNames['Linea 3'] = document.getElementById('nameL3').value.trim();
-      localStorage.setItem(LINE_NAMES_KEY, JSON.stringify(lineNames));
-      syncLineDropdownLabels();
+    function persistLinesToStorage() {
+      localStorage.setItem(LINES_STORAGE_KEY, JSON.stringify(linesList));
+      renderLinesUI();
+      updateStats();
     }
 
-    function getDisplayLineName(lineKey) {
-      const custom = (lineNames[lineKey] || '').trim();
-      return custom ? custom : lineKey;
+    function toggleLinesManager() {
+      document.getElementById('linesManagerBox').classList.toggle('open');
     }
 
-    function syncLineDropdownLabels() {
+    function addNewLine() {
+      const input = document.getElementById('newLineNameInput');
+      const val = input.value.trim();
+      if (!val) {
+        alert('Escribe el nombre completo de la línea antes de agregar.');
+        input.focus();
+        return;
+      }
+      const exists = linesList.some(l => l.toLowerCase() === val.toLowerCase());
+      if (exists) {
+        alert('Ya existe una línea con ese mismo nombre.');
+        return;
+      }
+
+      linesList.push(val);
+      input.value = '';
+      persistLinesToStorage();
+
+      const sel = document.getElementById('linea');
+      sel.value = val;
+      loadCurrentPoste();
+      showToast(`✅ Línea "${val}" agregada`);
+    }
+
+    async function renameLine(idx) {
+      const oldName = linesList[idx];
+      if (!oldName) return;
+
+      const updated = prompt('Editar nombre completo de la línea:', oldName);
+      if (updated === null) return;
+      const cleanNew = updated.trim();
+      if (!cleanNew || cleanNew === oldName) return;
+
+      if (linesList.some((l, i) => i !== idx && l.toLowerCase() === cleanNew.toLowerCase())) {
+        alert('Ya existe otra línea con ese nombre.');
+        return;
+      }
+
+      linesList[idx] = cleanNew;
+
+      const allRecords = await getAllFromDB();
+      for (const r of allRecords) {
+        if (r.linea === oldName) {
+          await deleteFromDB(r.id);
+          r.linea = cleanNew;
+          r.id = getRecordKey(cleanNew, r.poste);
+          await saveToDB(r);
+        }
+      }
+
+      persistLinesToStorage();
+      const sel = document.getElementById('linea');
+      if (sel.value === oldName || !sel.value) {
+        sel.value = cleanNew;
+      }
+      await loadCurrentPoste();
+      showToast(`✏️ Línea actualizada a "${cleanNew}"`);
+    }
+
+    function deleteLine(idx) {
+      const target = linesList[idx];
+      if (!target) return;
+      if (!confirm(`¿Quitar "${target}" de la lista de líneas?\n(Los registros ya guardados no se borrarán a menos que los elimines en Lista/Avance).`)) {
+        return;
+      }
+      linesList.splice(idx, 1);
+      persistLinesToStorage();
+      loadCurrentPoste();
+      showToast('🗑️ Línea quitada de la lista');
+    }
+
+    function renderLinesUI() {
       const selectLinea = document.getElementById('linea');
       const filterLinea = document.getElementById('filterLinea');
+      const savedContainer = document.getElementById('savedLinesList');
 
-      ['Linea 1', 'Linea 2', 'Linea 3'].forEach((key, idx) => {
-        const custom = lineNames[key];
-        const label = custom ? `${key}: ${custom}` : key.replace('Linea', 'Línea');
-        if (selectLinea && selectLinea.options[idx]) {
-          selectLinea.options[idx].textContent = label;
+      const prevSelected = selectLinea.value;
+      const prevFilter = filterLinea.value;
+
+      if (linesList.length === 0) {
+        selectLinea.innerHTML = `<option value="">-- Agrega una línea arriba --</option>`;
+      } else {
+        selectLinea.innerHTML = linesList.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+        if (linesList.includes(prevSelected)) {
+          selectLinea.value = prevSelected;
+        } else {
+          selectLinea.value = linesList[0];
         }
-        if (filterLinea && filterLinea.options[idx + 1]) {
-          filterLinea.options[idx + 1].textContent = label;
-        }
-      });
+      }
+
+      filterLinea.innerHTML = `<option value="ALL">Todas las líneas</option>` +
+        linesList.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      if (prevFilter === 'ALL' || linesList.includes(prevFilter)) {
+        filterLinea.value = prevFilter;
+      }
+
+      if (linesList.length === 0) {
+        savedContainer.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Aún no hay líneas agregadas. Escribe el nombre arriba y toca <strong>Agregar</strong>.</div>`;
+      } else {
+        savedContainer.innerHTML = linesList.map((name, idx) => `
+          <div class="saved-line-chip">
+            <span>${escapeHtml(name)}</span>
+            <button type="button" class="btn-chip-edit" onclick="renameLine(${idx})">✏️ Editar</button>
+            <button type="button" class="btn-chip-del" onclick="deleteLine(${idx})">✖</button>
+          </div>
+        `).join('');
+      }
     }
 
-    function toggleLineNamesPanel() {
-      const box = document.getElementById('lineNamesBox');
-      box.classList.toggle('open');
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
+    // ==========================================
+    // BASE DE DATOS OFFLINE (IndexedDB)
+    // ==========================================
     function initDB() {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -1024,8 +1193,9 @@
     }
 
     function getRecordKey(linea, poste) {
+      const cleanLinea = String(linea || '').trim();
       const cleanPoste = String(poste || '').trim();
-      return `${linea}__${cleanPoste}`;
+      return `${cleanLinea}__${cleanPoste}`;
     }
 
     function saveToDB(record) {
@@ -1074,6 +1244,9 @@
       });
     }
 
+    // ==========================================
+    // GPS
+    // ==========================================
     function refreshGPS(notify = false) {
       const gpsText = document.getElementById('gpsText');
       const gpsAcc = document.getElementById('gpsAcc');
@@ -1120,13 +1293,25 @@
       }
     }
 
+    // ==========================================
+    // CAPTURA DE FOTO (CÁMARA O GALERÍA) + MARCA DE AGUA
+    // ==========================================
     async function handlePhoto(event, slotType) {
       const file = event.target.files[0];
       if (!file) return;
 
+      const lineaVal = document.getElementById('linea').value.trim();
+      if (!lineaVal) {
+        alert('Primero agrega y selecciona el nombre de la Línea de Tensión.');
+        event.target.value = '';
+        document.getElementById('linesManagerBox').classList.add('open');
+        document.getElementById('newLineNameInput').focus();
+        return;
+      }
+
       const posteVal = document.getElementById('poste').value.trim();
       if (!posteVal) {
-        alert('Primero ingresa el N° de Poste antes de tomar la foto.');
+        alert('Primero ingresa el N° de Poste antes de cargar la foto.');
         event.target.value = '';
         document.getElementById('poste').focus();
         return;
@@ -1135,13 +1320,11 @@
       showLoader('Procesando foto y estampando marca de agua...');
 
       try {
-        const lineaKey = document.getElementById('linea').value;
-        const lineaDisplay = getDisplayLineName(lineaKey);
         const ohmios = document.getElementById('ohmios').value.trim();
         const maxDim = parseInt(document.getElementById('photoQuality').value, 10);
 
         const dataUrl = await processAndWatermarkImage(file, {
-          linea: lineaDisplay,
+          linea: lineaVal,
           poste: posteVal,
           ohmios,
           gps: currentGPS,
@@ -1276,10 +1459,13 @@
       }
     }
 
+    // ==========================================
+    // GUARDADO Y NAVEGACIÓN DE POSTES
+    // ==========================================
     async function autoSaveRecord(silent = false) {
-      const linea = document.getElementById('linea').value;
+      const linea = document.getElementById('linea').value.trim();
       const poste = document.getElementById('poste').value.trim();
-      if (!poste) return;
+      if (!linea || !poste) return;
 
       const id = getRecordKey(linea, poste);
       const existing = await getFromDB(id);
@@ -1287,7 +1473,6 @@
       const record = {
         id,
         linea,
-        lineaNombre: getDisplayLineName(linea),
         poste,
         ohmios: document.getElementById('ohmios').value.trim(),
         conector: document.getElementById('chk-conector').checked,
@@ -1314,7 +1499,13 @@
     }
 
     function manualSave() {
+      const linea = document.getElementById('linea').value.trim();
       const poste = document.getElementById('poste').value.trim();
+      if (!linea) {
+        alert('Primero agrega y selecciona una Línea de Tensión.');
+        document.getElementById('linesManagerBox').classList.add('open');
+        return;
+      }
       if (!poste) {
         alert('Ingresa el N° de Poste para guardar.');
         return;
@@ -1330,10 +1521,10 @@
     }
 
     async function loadCurrentPoste() {
-      const linea = document.getElementById('linea').value;
+      const linea = document.getElementById('linea').value.trim();
       const poste = document.getElementById('poste').value.trim();
 
-      if (!poste) {
+      if (!linea || !poste) {
         resetFormFields();
         return;
       }
@@ -1417,12 +1608,28 @@
       showToast(`➡️ Poste N° ${posteInput.value}`);
     }
 
+    // ==========================================
+    // ESTADÍSTICAS Y LISTA DE AVANCE
+    // ==========================================
     async function updateStats() {
+      if (!db) return;
       const all = await getAllFromDB();
-      document.getElementById('statTotal').textContent = all.length;
-      document.getElementById('statL1').textContent = all.filter(r => r.linea === 'Linea 1').length;
-      document.getElementById('statL2').textContent = all.filter(r => r.linea === 'Linea 2').length;
-      document.getElementById('statL3').textContent = all.filter(r => r.linea === 'Linea 3').length;
+      const statsBar = document.getElementById('statsBar');
+
+      const countsByLine = {};
+      for (const r of all) {
+        const key = r.linea || 'Sin línea';
+        countsByLine[key] = (countsByLine[key] || 0) + 1;
+      }
+
+      const allLineKeys = Array.from(new Set([...linesList, ...Object.keys(countsByLine)]));
+
+      let pillsHtml = `<div class="stat-pill">Total: <strong>${all.length}</strong></div>`;
+      for (const lineName of allLineKeys) {
+        const shortName = lineName.length > 22 ? lineName.slice(0, 20) + '…' : lineName;
+        pillsHtml += `<div class="stat-pill">${escapeHtml(shortName)}: <strong>${countsByLine[lineName] || 0}</strong></div>`;
+      }
+      statsBar.innerHTML = pillsHtml;
     }
 
     async function renderList() {
@@ -1432,8 +1639,16 @@
 
       let records = await getAllFromDB();
 
-      if (filterLinea !== 'ALL') {
-        records = records.filter(r => r.linea === filterLinea);
+      const allLineNames = Array.from(new Set([...linesList, ...records.map(r => r.linea).filter(Boolean)]));
+      const filterEl = document.getElementById('filterLinea');
+      filterEl.innerHTML = `<option value="ALL">Todas las líneas</option>` +
+        allLineNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      if (filterLinea === 'ALL' || allLineNames.includes(filterLinea)) {
+        filterEl.value = filterLinea;
+      }
+
+      if (filterEl.value !== 'ALL') {
+        records = records.filter(r => r.linea === filterEl.value);
       }
       if (search) {
         records = records.filter(r => String(r.poste).toLowerCase().includes(search));
@@ -1454,13 +1669,12 @@
         const extraCount = [r.photos?.extra1, r.photos?.extra2].filter(Boolean).length;
         const isComplete = baseCount === 3 && r.ohmios !== '';
         const extraLabel = extraCount > 0 ? ` (+${extraCount} extra)` : '';
-        const lineaDisplay = getDisplayLineName(r.linea);
 
         return `
           <div class="pozo-item ${isComplete ? 'complete' : 'partial'}">
             <div class="pozo-top">
               <div class="pozo-info">
-                <h4>${lineaDisplay} — Poste N° ${r.poste}</h4>
+                <h4>${escapeHtml(r.linea)} — Poste N° ${escapeHtml(r.poste)}</h4>
                 <div class="pozo-meta">
                   Resistencia: <strong>${r.ohmios ? r.ohmios + ' Ω' : 'Sin dato'}</strong> | Fotos: <strong>${baseCount}/3${extraLabel}</strong><br/>
                   <span>Actualizado: ${r.updatedAt || '-'}</span>
@@ -1486,28 +1700,32 @@
     async function editFromList(lineaEnc, posteEnc) {
       const linea = decodeURIComponent(lineaEnc);
       const poste = decodeURIComponent(posteEnc);
+
+      if (!linesList.includes(linea)) {
+        linesList.push(linea);
+        persistLinesToStorage();
+      }
+
       document.getElementById('linea').value = linea;
       document.getElementById('poste').value = poste;
       await loadCurrentPoste();
       const regBtn = document.querySelectorAll('.tab-btn')[0];
       switchTab(regBtn, 'registro');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`✏️ Editando ${getDisplayLineName(linea)} - Poste ${poste}`);
+      showToast(`✏️ Editando ${linea} - Poste ${poste}`);
     }
 
     async function deletePosteFromList(idEnc, lineaEnc, posteEnc) {
       const id = decodeURIComponent(idEnc);
       const linea = decodeURIComponent(lineaEnc);
       const poste = decodeURIComponent(posteEnc);
-      const lineaDisplay = getDisplayLineName(linea);
 
-      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${lineaDisplay} — Poste N° ${poste}?
-Se borrarán sus datos y fotos guardadas.`);
+      const ok = confirm(`¿Seguro que deseas eliminar el registro de ${linea} — Poste N° ${poste}?\nSe borrarán sus datos y fotos guardadas.`);
       if (!ok) return;
 
       await deleteFromDB(id);
 
-      const currentLinea = document.getElementById('linea').value;
+      const currentLinea = document.getElementById('linea').value.trim();
       const currentPoste = document.getElementById('poste').value.trim();
       if (getRecordKey(currentLinea, currentPoste) === id) {
         resetFormFields();
@@ -1517,10 +1735,13 @@ Se borrarán sus datos y fotos guardadas.`);
       showToast(`🗑️ Poste ${poste} eliminado`);
     }
 
+    // ==========================================
+    // EXPORTAR ZIP + EXCEL (.XLSX)
+    // ==========================================
     function sanitizeFolderName(name) {
       return String(name)
         .trim()
-        .replace(/[\/:*?"<>|]/g, '')
+        .replace(/[\\/:*?"<>|]/g, '')
         .replace(/\s+/g, '_');
     }
 
@@ -1548,9 +1769,7 @@ Se borrarán sus datos y fotos guardadas.`);
         });
 
         for (const r of records) {
-          const lineaDisplay = getDisplayLineName(r.linea);
-          const lineaFolder = sanitizeFolderName(lineaDisplay);
-          const lineaPrefix = r.linea.replace('Linea ', 'L');
+          const lineaFolder = sanitizeFolderName(r.linea);
           const posteClean = String(r.poste).replace(/[^a-zA-Z0-9_-]/g, '_');
           const folderPath = `${lineaFolder}/Poste_${posteClean}`;
 
@@ -1558,29 +1777,30 @@ Se borrarán sus datos y fotos guardadas.`);
           let extraPhotos = 0;
 
           if (r.photos?.exterior) {
-            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_1_Exterior.jpg`, dataURLtoBlob(r.photos.exterior));
+            zip.file(`${folderPath}/Poste_${posteClean}_1_Exterior.jpg`, dataURLtoBlob(r.photos.exterior));
             basePhotos++;
           }
           if (r.photos?.abierto) {
-            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_2_Abierto.jpg`, dataURLtoBlob(r.photos.abierto));
+            zip.file(`${folderPath}/Poste_${posteClean}_2_Abierto.jpg`, dataURLtoBlob(r.photos.abierto));
             basePhotos++;
           }
           if (r.photos?.medicion) {
-            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_3_Medicion.jpg`, dataURLtoBlob(r.photos.medicion));
+            zip.file(`${folderPath}/Poste_${posteClean}_3_Medicion.jpg`, dataURLtoBlob(r.photos.medicion));
             basePhotos++;
           }
           if (r.photos?.extra1) {
-            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_4_Adicional_1.jpg`, dataURLtoBlob(r.photos.extra1));
+            zip.file(`${folderPath}/Poste_${posteClean}_4_Adicional_1.jpg`, dataURLtoBlob(r.photos.extra1));
             extraPhotos++;
           }
           if (r.photos?.extra2) {
-            zip.file(`${folderPath}/${lineaPrefix}_Poste_${posteClean}_5_Adicional_2.jpg`, dataURLtoBlob(r.photos.extra2));
+            zip.file(`${folderPath}/Poste_${posteClean}_5_Adicional_2.jpg`, dataURLtoBlob(r.photos.extra2));
             extraPhotos++;
           }
 
+          const utmEx = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null;
+
           excelRows.push({
-            'Código Línea': r.linea,
-            'Nombre Completo Línea': lineaDisplay,
+            'Línea': r.linea,
             'N° Poste': r.poste,
             'Resistencia (Ω)': r.ohmios ? parseFloat(r.ohmios) : '',
             'Conector Tipo AB': r.conector ? 'SÍ' : 'NO',
@@ -1588,9 +1808,9 @@ Se borrarán sus datos y fotos guardadas.`);
             'Tapa Buen Estado': r.tapa ? 'SÍ' : 'NO',
             'Señalización Pozo': r.senalizacion ? 'SÍ' : 'NO',
             'Numeración Poste': r.numeracion ? 'SÍ' : 'NO',
-            'Zona UTM': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? u.zone : ''; })(),
-            'Este (X)': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? parseFloat(u.east) : ''; })(),
-            'Norte (Y)': (() => { const u = (r.lat && r.lon) ? latLonToUTM(r.lat, r.lon) : null; return u ? parseFloat(u.north) : ''; })(),
+            'Zona UTM': utmEx ? utmEx.zone : '',
+            'Este (X)': utmEx ? parseFloat(utmEx.east) : '',
+            'Norte (Y)': utmEx ? parseFloat(utmEx.north) : '',
             'Latitud GPS': r.lat || '',
             'Longitud GPS': r.lon || '',
             'Fotos Base': `${basePhotos}/3`,
@@ -1683,7 +1903,7 @@ Se borrarán sus datos y fotos guardadas.`);
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      loadLineNames();
+      loadLinesFromStorage();
       await initDB();
       refreshGPS(false);
     });
