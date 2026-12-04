@@ -716,7 +716,7 @@
     <!-- FOTOS -->
     <div class="card">
       <div class="card-title">
-        <span>2. Registro Fotográfico (Cámara o Galería)</span>
+        <span>2. Registro Fotográfico (Cámara con marca de agua / Galería sin marca)</span>
       </div>
 
       <div class="photo-grid">
@@ -730,11 +730,11 @@
           <div class="photo-btn-row">
             <label class="btn-cam">
               📷 Cámara
-              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'exterior')" />
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'exterior', false)" />
             </label>
             <label class="btn-gallery">
               🖼️ Galería
-              <input type="file" accept="image/*" onchange="handlePhoto(event, 'exterior')" />
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'exterior', true)" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('exterior')" title="Eliminar foto">🗑️</button>
           </div>
@@ -750,11 +750,11 @@
           <div class="photo-btn-row">
             <label class="btn-cam">
               📷 Cámara
-              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'abierto')" />
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'abierto', false)" />
             </label>
             <label class="btn-gallery">
               🖼️ Galería
-              <input type="file" accept="image/*" onchange="handlePhoto(event, 'abierto')" />
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'abierto', true)" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('abierto')" title="Eliminar foto">🗑️</button>
           </div>
@@ -770,11 +770,11 @@
           <div class="photo-btn-row">
             <label class="btn-cam">
               📷 Cámara
-              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'medicion')" />
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'medicion', false)" />
             </label>
             <label class="btn-gallery">
               🖼️ Galería
-              <input type="file" accept="image/*" onchange="handlePhoto(event, 'medicion')" />
+              <input type="file" accept="image/*" onchange="handlePhoto(event, 'medicion', true)" />
             </label>
             <button type="button" class="btn-del-photo" onclick="removePhoto('medicion')" title="Eliminar foto">🗑️</button>
           </div>
@@ -797,11 +797,11 @@
             <div class="photo-btn-row">
               <label class="btn-cam">
                 📷 Cámara
-                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra1')" />
+                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra1', false)" />
               </label>
               <label class="btn-gallery">
                 🖼️ Galería
-                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra1')" />
+                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra1', true)" />
               </label>
               <button type="button" class="btn-del-photo" onclick="removePhoto('extra1')" title="Eliminar foto">🗑️</button>
             </div>
@@ -817,11 +817,11 @@
             <div class="photo-btn-row">
               <label class="btn-cam">
                 📷 Cámara
-                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra2')" />
+                <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event, 'extra2', false)" />
               </label>
               <label class="btn-gallery">
                 🖼️ Galería
-                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra2')" />
+                <input type="file" accept="image/*" onchange="handlePhoto(event, 'extra2', true)" />
               </label>
               <button type="button" class="btn-del-photo" onclick="removePhoto('extra2')" title="Eliminar foto">🗑️</button>
             </div>
@@ -905,7 +905,7 @@
       </p>
       <ul style="font-size:0.85rem; color:var(--text); padding-left:18px; margin-bottom:14px;">
         <li>Carpetas ordenadas por el nombre de cada Línea y N° de Poste.</li>
-        <li>Las fotos con marca de agua usando el nombre completo de la línea y coordenadas UTM.</li>
+        <li>Las fotos de cámara con marca de agua (y las de galería tal como están, sin marca).</li>
         <li>Un archivo Excel (<code>Resumen_Inspeccion_PAT.xlsx</code>) con el nombre completo de cada línea, mediciones, checks y UTM.</li>
       </ul>
 
@@ -1294,9 +1294,9 @@
     }
 
     // ==========================================
-    // CAPTURA DE FOTO (CÁMARA O GALERÍA) + MARCA DE AGUA
+    // CAPTURA DE FOTO (CÁMARA CON MARCA / GALERÍA LIMPIA)
     // ==========================================
-    async function handlePhoto(event, slotType) {
+    async function handlePhoto(event, slotType, fromGallery = false) {
       const file = event.target.files[0];
       if (!file) return;
 
@@ -1317,7 +1317,7 @@
         return;
       }
 
-      showLoader('Procesando foto y estampando marca de agua...');
+      showLoader(fromGallery ? 'Cargando foto desde galería sin marca de agua...' : 'Procesando foto y estampando marca de agua...');
 
       try {
         const ohmios = document.getElementById('ohmios').value.trim();
@@ -1328,13 +1328,14 @@
           poste: posteVal,
           ohmios,
           gps: currentGPS,
-          maxDim
+          maxDim,
+          skipWatermark: fromGallery
         });
 
         currentPhotos[slotType] = dataUrl;
         updatePhotoSlotUI(slotType, dataUrl);
         await autoSaveRecord(true);
-        showToast(`✅ Foto guardada`);
+        showToast(fromGallery ? '✅ Foto de galería guardada sin marca' : '✅ Foto guardada con marca');
       } catch (err) {
         console.error(err);
         alert('Error al procesar la imagen: ' + err.message);
@@ -1379,58 +1380,60 @@
 
             ctx.drawImage(img, 0, 0, w, h);
 
-            const barHeight = Math.max(58, Math.round(h * 0.09));
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-            ctx.fillRect(0, h - barHeight, w, barHeight);
+            if (!meta.skipWatermark) {
+              const barHeight = Math.max(58, Math.round(h * 0.09));
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+              ctx.fillRect(0, h - barHeight, w, barHeight);
 
-            ctx.fillStyle = '#eab308';
-            ctx.fillRect(0, h - barHeight, Math.max(6, Math.round(w * 0.008)), barHeight);
+              ctx.fillStyle = '#eab308';
+              ctx.fillRect(0, h - barHeight, Math.max(6, Math.round(w * 0.008)), barHeight);
 
-            const padLeft = Math.max(14, Math.round(w * 0.02));
-            const maxTextWidth = w - padLeft * 2;
+              const padLeft = Math.max(14, Math.round(w * 0.02));
+              const maxTextWidth = w - padLeft * 2;
 
-            const ohmStr = meta.ohmios ? `  |  R = ${meta.ohmios} Ω` : '';
-            const line1Text = `${meta.linea} - Poste N° ${meta.poste}${ohmStr}`;
+              const ohmStr = meta.ohmios ? `  |  R = ${meta.ohmios} Ω` : '';
+              const line1Text = `${meta.linea} - Poste N° ${meta.poste}${ohmStr}`;
 
-            let fontSize1 = Math.max(15, Math.round(barHeight * 0.34));
-            ctx.font = `bold ${fontSize1}px sans-serif`;
-            while (ctx.measureText(line1Text).width > maxTextWidth && fontSize1 > 11) {
-              fontSize1 -= 1;
+              let fontSize1 = Math.max(15, Math.round(barHeight * 0.34));
               ctx.font = `bold ${fontSize1}px sans-serif`;
-            }
+              while (ctx.measureText(line1Text).width > maxTextWidth && fontSize1 > 11) {
+                fontSize1 -= 1;
+                ctx.font = `bold ${fontSize1}px sans-serif`;
+              }
 
-            const fontSize2 = Math.max(14, Math.round(barHeight * 0.30));
+              const fontSize2 = Math.max(14, Math.round(barHeight * 0.30));
 
-            const now = new Date();
-            const dd = String(now.getDate()).padStart(2, '0');
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const yyyy = now.getFullYear();
-            let hrs = now.getHours();
-            const mins = String(now.getMinutes()).padStart(2, '0');
-            const ampm = hrs >= 12 ? 'PM' : 'AM';
-            hrs = hrs % 12;
-            hrs = hrs ? hrs : 12;
-            const hrsStr = String(hrs).padStart(2, '0');
-            const fechaStr = `${dd}/${mm}/${yyyy} ${hrsStr}:${mins} ${ampm}`;
+              const now = new Date();
+              const dd = String(now.getDate()).padStart(2, '0');
+              const mm = String(now.getMonth() + 1).padStart(2, '0');
+              const yyyy = now.getFullYear();
+              let hrs = now.getHours();
+              const mins = String(now.getMinutes()).padStart(2, '0');
+              const ampm = hrs >= 12 ? 'PM' : 'AM';
+              hrs = hrs % 12;
+              hrs = hrs ? hrs : 12;
+              const hrsStr = String(hrs).padStart(2, '0');
+              const fechaStr = `${dd}/${mm}/${yyyy} ${hrsStr}:${mins} ${ampm}`;
 
-            const utmWm = (meta.gps.lat && meta.gps.lon) ? latLonToUTM(meta.gps.lat, meta.gps.lon) : null;
-            const gpsStr = utmWm ? utmWm.formatted : 'UTM: No disponible';
-            const line2Text = `${gpsStr}  |  ${fechaStr}`;
+              const utmWm = (meta.gps.lat && meta.gps.lon) ? latLonToUTM(meta.gps.lat, meta.gps.lon) : null;
+              const gpsStr = utmWm ? utmWm.formatted : 'UTM: No disponible';
+              const line2Text = `${gpsStr}  |  ${fechaStr}`;
 
-            let finalFont2 = fontSize2;
-            ctx.font = `bold ${finalFont2}px sans-serif`;
-            while (ctx.measureText(line2Text).width > maxTextWidth && finalFont2 > 10) {
-              finalFont2 -= 1;
+              let finalFont2 = fontSize2;
               ctx.font = `bold ${finalFont2}px sans-serif`;
+              while (ctx.measureText(line2Text).width > maxTextWidth && finalFont2 > 10) {
+                finalFont2 -= 1;
+                ctx.font = `bold ${finalFont2}px sans-serif`;
+              }
+
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `bold ${fontSize1}px sans-serif`;
+              ctx.fillText(line1Text, padLeft, h - barHeight + fontSize1 + 6);
+
+              ctx.fillStyle = '#fde047';
+              ctx.font = `bold ${finalFont2}px sans-serif`;
+              ctx.fillText(line2Text, padLeft, h - Math.round(barHeight * 0.18));
             }
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `bold ${fontSize1}px sans-serif`;
-            ctx.fillText(line1Text, padLeft, h - barHeight + fontSize1 + 6);
-
-            ctx.fillStyle = '#fde047';
-            ctx.font = `bold ${finalFont2}px sans-serif`;
-            ctx.fillText(line2Text, padLeft, h - Math.round(barHeight * 0.18));
 
             resolve(canvas.toDataURL('image/jpeg', 0.90));
           };
